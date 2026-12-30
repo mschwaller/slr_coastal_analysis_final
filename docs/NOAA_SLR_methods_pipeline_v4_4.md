@@ -248,10 +248,10 @@ if (l_name == "TX" || l_name == "LA") {
 The practical consequence is that **the same scenario has two different filenames depending on where the file came from**:
 
 | Scenario | Name at NOAA (LA and TX only) | Name on disk in this pipeline |
-|----|----|----|
-| 1 ft | `LA_merged_slr_1ft.shp` | `LA_merged_slr_1_0ft.shp` |
-| 2 ft | `LA_merged_slr_2ft.shp` | `LA_merged_slr_2_0ft.shp` |
-| 10 ft | `LA_merged_slr_10ft.shp` | `LA_merged_slr_10_0ft.shp` |
+|----------|-------------------------------|-------------------------------|
+| 1 ft     | `LA_merged_slr_1ft.shp`       | `LA_merged_slr_1_0ft.shp`     |
+| 2 ft     | `LA_merged_slr_2ft.shp`       | `LA_merged_slr_2_0ft.shp`     |
+| 10 ft    | `LA_merged_slr_10ft.shp`      | `LA_merged_slr_10_0ft.shp`    |
 
 Anyone working with a mix of files downloaded directly from NOAA and files taken from this pipeline's download directory can easily end up one scenario off for LA or TX: `LA_merged_slr_2ft.shp` from NOAA is the 2 ft layer, while `LA_merged_slr_2_0ft.shp` here is also the 2 ft layer, but `LA_merged_slr_1ft.shp` and `LA_merged_slr_1_0ft.shp` are likewise the same layer under two names. Users are advised to work from a single source. This normalization applies only to the local filenames; the file contents are exactly as distributed by NOAA.
 
@@ -1204,7 +1204,7 @@ After tolerance is applied, 49 tract-scenario spike anomalies were found where t
 
 The non-monotonic tract flooding falls into three groups:
 
-**1) Flooding that appears only once in the state of Maine, at SLR 9 ft (7 cases).** As described in Section 2.4, there are 7 tracts, all in Maine, with a positive SLR 9 ft inundation area but where the inundated area is [zero at every other scenario]{.underline}, including 8 ft and 10 ft. These are the only exceptions where inundation is present at one scenario and absent at both lower and higher SLR scenario levels. This anomaly was traced to a malformed interior ring (a hole) within the large SLR 9 ft inundation polygon of the "atlantic" region (Section 1.2) shapefile provided by NOAA. The ring carries only ~109 vertices, but one of them lies some 120 km west of all the others at very nearly the same northing. The long near-horizontal edges reaching out to that isolated vertex cross the polygon's exterior boundary, rendering the geometry self-intersecting and invalid. Our derived dataset processing pipeline used the ST_MakeValid function to repair self-intersecting polygons present in the NOAA SLR shapefiles (Section 2.3). Automated repair of an invalid polygon is necessarily an interpretation of ambiguous input, and different implementations resolve the same geometry differently (Ledoux et al. 2014). In this case, the repair performed by ST_MakeValid corrected the self-intersection but also produced a long thin "ribbon" approximately 4 m wide and 120 km long from the vector coastline to the anomalous point, see Figure 2.10.1.A. This ribbon crosses 7 Maine tracts causing them to register as partially flooded, but this occurs just once and only in the SLR 9 ft scenario. The ribbon surrounds 9 structures, but because the 7 tracts are absent from the 10 ft pre-filter (Section 2.5), none of these structures were loaded into the structure tables. The published structure product is therefore unaffected: no structure in the released dataset is flagged on the basis of this artifact.
+**1) Flooding that appears only once in the state of Maine, at SLR 9 ft (7 cases).** As described in Section 2.4, there are 7 tracts, all in Maine, with a positive SLR 9 ft inundation area but where the inundated area is [zero at every other scenario]{.underline}, including 8 ft and 10 ft. These are the only exceptions where inundation is present at one scenario and absent at both lower and higher SLR scenario levels. This anomaly was traced to a malformed interior ring (a hole) within the large SLR 9 ft inundation polygon of the "atlantic" region (Section 1.2) shapefile provided by NOAA. The ring carries only \~109 vertices, but one of them lies some 120 km west of all the others at very nearly the same northing. The long near-horizontal edges reaching out to that isolated vertex cross the polygon's exterior boundary, rendering the geometry self-intersecting and invalid. Our derived dataset processing pipeline used the ST_MakeValid function to repair self-intersecting polygons present in the NOAA SLR shapefiles (Section 2.3). Automated repair of an invalid polygon is necessarily an interpretation of ambiguous input, and different implementations resolve the same geometry differently (Ledoux et al. 2014). In this case, the repair performed by ST_MakeValid corrected the self-intersection but also produced a long thin "ribbon" approximately 4 m wide and 120 km long from the vector coastline to the anomalous point, see Figure 2.10.1.A. This ribbon crosses 7 Maine tracts causing them to register as partially flooded, but this occurs just once and only in the SLR 9 ft scenario. The ribbon surrounds 9 structures, but because the 7 tracts are absent from the 10 ft pre-filter (Section 2.5), none of these structures were loaded into the structure tables. The published structure product is therefore unaffected: no structure in the released dataset is flagged on the basis of this artifact.
 
 **2) "Sliver polygons" (40 cases).** Tracts were found in NC (14), VA (11), SC (10), PA (3), GA (1), and NY (1) where inundation at one SLR level slightly exceeds the inundation at the next higher SLR level. 39 of these cases were found at SLR 3 ft, and one at SLR 2 ft. The flooded area polygons in these cases range from a minimum of 0.01 to a maximum of 0.67 m in mean width, in 26,952 disconnected parts, across 566 km of perimeter. Visual inspection of a sample of these cases found that they follow inland watercourses along tract boundaries and are shaped like thin "slivers" adjacent to the water and tract bounds. These 40 cases average 0.206 ha in flooded area in excess of the next higher SLR scenario. They account for a total of 8.24 flooded ha, out of a total flooded area of 23,501,304 ha nationally at SLR 10 ft. These sliver cases can be attributed to the independent vectorization at different SLR levels, resulting in boundaries along the same watercourse that are not coincident at the sub-meter scale. Thus, differencing them yields sliver polygons, a long-recognized artifact in geographical vector data (Goodchild 1978; Delafontaine et al. 2009). None of the non-monotonic structures identified in Section 2.10.2 falls within any of these tracts; given that the sliver polygons average 0.206 ha in ribbons well under a meter in mean width, a structure footprint intersecting one is implausible on geometric grounds alone.
 
@@ -1216,12 +1216,12 @@ The mirror-image test identifies tracts where `slr_area_ha` at scenario N falls 
 
 Four tract-scenario dips remain nationally:
 
-| Tract | State | Scenario | N−1 (ha) | N (ha) | N+1 (ha) |
-|----|----|----|----|----|----|
-| 45035010400 | SC | 2 ft | 23.9 | 16.2 | 69.3 |
-| 13103030206 | GA | 4 ft | 22.6 | 11.0 | 59.7 |
-| 10003016610 | DE | 9 ft | 5.1 | 0.7 | 8.0 |
-| 48489990000 | TX | 9 ft | 12,164.3 | 0.0 | 12,164.3 |
+| Tract       | State | Scenario | N−1 (ha) | N (ha) | N+1 (ha) |
+|-------------|-------|----------|----------|--------|----------|
+| 45035010400 | SC    | 2 ft     | 23.9     | 16.2   | 69.3     |
+| 13103030206 | GA    | 4 ft     | 22.6     | 11.0   | 59.7     |
+| 10003016610 | DE    | 9 ft     | 5.1      | 0.7    | 8.0      |
+| 48489990000 | TX    | 9 ft     | 12,164.3 | 0.0    | 12,164.3 |
 
 Table 2.10.1.A. Tract-scenario dips: inundated area more than 20% below the value at both adjacent scenarios.
 
