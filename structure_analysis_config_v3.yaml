@@ -1,6 +1,8 @@
 # ==============================================================================
-# FEMA Structure × SLR Flooding Analysis Configuration (v2)
-# Shared config for: load_structures, create_slr_region_tables, analyze_flooding
+# FEMA Structure × SLR Flooding Analysis Configuration (v3)
+# Shared config for: load_structures, create_state_slr_subdivided,
+# analyze_structure_slr_flooding,
+# compute_structure_flood_fraction, export_flooded_structures
 # ==============================================================================
 
 # Database Configuration
@@ -58,7 +60,7 @@ test_counties:
 slr_scenarios: ["0ft", "1ft", "2ft", "3ft", "4ft", "5ft", "6ft", "7ft", "8ft", "9ft", "10ft"]  # do all flooding levels
 # slr_scenarios: ["1ft"]
 
-# SLR Region Names (must match the 'region' column in slr_clean_Xft tables)
+# SLR Region Names (suffixes of the regional SLR tables, slr_Xft_<region>)
 # ------------------------------------------------------------------------------
 slr_regions: ["atlantic", "florida", "la", "ms_al", "tx", "west"]
 
@@ -77,26 +79,42 @@ paths:
 # Structure Loading Parameters (used by load_structures_to_db_v2.R)
 # ------------------------------------------------------------------------------
 load_structures:
-  skip_if_exists: true           # set to true to just process PA and DC for this run
+  skip_if_exists: true           # true = skip any state whose usa_structures_FF table already exists
   overwrite_existing: true
   create_spatial_index: true
 
 # SLR Region Table Parameters (used by create_slr_region_tables.R)
 # ------------------------------------------------------------------------------
+# NOT USED: create_slr_region_tables.R is no longer part of the pipeline.
+# Section kept for reference only.
 slr_region_tables:
   overwrite_existing: false     # Set true to rebuild region tables
 
 # Analysis Parameters (used by analyze_structure_slr_flooding_v2.R)
 # ------------------------------------------------------------------------------
+# CAUTION: with overwrite_existing true, re-running the analysis script rebuilds
+# flooded_structures_FF_Xft and drops the flood_area_m2 and flood_frac columns
+# added by compute_structure_flood_fraction (--add-columns). The side tables
+# flood_frac_FF_Xft are not affected, so re-run that script with --add-columns
+# to restore the columns.
 analysis:
   results_table_pattern: "flooded_structures_{state}_{scenario}"
   overwrite_existing: true
+
+# Flood Fraction Parameters (used by compute_structure_flood_fraction_v1_1.R)
+# ------------------------------------------------------------------------------
+# Always writes side tables flood_frac_FF_Xft and the flood_frac_summary table.
+# add_columns can also be switched on for one run with the --add-columns flag.
+flood_fraction:
+  overwrite_existing: true      # rebuild flood_frac_FF_Xft if it exists
+  add_columns: false            # true = also write flood_area_m2 and flood_frac
+                                # into flooded_structures_FF_Xft
 
 # ST_Subdivide Parameters (used by create_state_slr_subdivided.R)
 # ------------------------------------------------------------------------------
 subdivide:
   max_vertices: 256             # Max vertices per subdivided polygon
-  buffer_meters: 1000           # Buffer around structure extent in meters
+  buffer_meters: 1000           # Buffer around the state's census tract extent in meters
   overwrite_existing: true
   tracts_table: "census_tracts_2025"    # v3: bbox source (was usa_structures)
 
@@ -108,9 +126,11 @@ flags:
   
 # Processing Code Paths
 # ------------------------------------------------------------------------------
-create_region_tables: "~/claude_projects/slr_analysis/structures/code/01_prepare/create_slr_region_tables.R"
-create_state_subdivisions: "~/claude_projects/slr_analysis/structures/code/01_prepare/create_state_slr_subdivided_v5.R"
-analyze_structures: "~/claude_projects/slr_analysis/structures/code/02_analyze/analyze_structure_slr_flooding_v2_1.R"
+# create_region_tables is commented out: create_slr_region_tables.R is no longer
+# part of the pipeline.
+# create_region_tables: "~/claude_projects/slr_analysis/structures/code/01_prepare/create_slr_region_tables.R"
+create_state_subdivisions: "~/claude_projects/slr_coastal_analysis_final/scripts/02_3_prepare_geometries/create_state_slr_subdivided_v5.R"
+analyze_structures: "~/claude_projects/slr_coastal_analysis_final/scripts/02_6_structure_flooding/analyze_structure_slr_flooding_v2_1.R"
 
 # Include SLR subdivide ST_MakeValid()?
 # Including the ST_MakeValid() call in the psql make_query block increases the processing

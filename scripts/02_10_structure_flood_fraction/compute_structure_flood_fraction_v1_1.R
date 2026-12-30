@@ -1,6 +1,6 @@
 #!/usr/bin/env Rscript
 # ==============================================================================
-# compute_structure_flood_fraction_v1.R
+# compute_structure_flood_fraction_v1_1.R
 #
 # For every structure already flagged as flooded (flooded_structures_FF_Xft),
 # compute how much of its footprint lies inside the SLR extent:
@@ -19,7 +19,7 @@
 #                            ONLY when add_columns is true (default: false)
 #
 # Usage:
-#   Rscript compute_structure_flood_fraction_v1.R <config.yaml>
+#   Rscript compute_structure_flood_fraction_v1_1.R <config.yaml>
 #       [--state FF] [--scenarios 0ft,1ft,3ft] [--add-columns]
 #
 # Config: structure_analysis_config_v3.yaml. Uses database, states,
@@ -51,7 +51,7 @@ suppressPackageStartupMessages({
 # ------------------------------------------------------------------------------
 args <- commandArgs(trailingOnly = TRUE)
 if (length(args) < 1) {
-  stop("Usage: Rscript compute_structure_flood_fraction_v1.R <config.yaml> ",
+  stop("Usage: Rscript compute_structure_flood_fraction_v1_1.R <config.yaml> ",
        "[--state FF] [--scenarios 0ft,1ft,3ft] [--add-columns]")
 }
 config_file <- path.expand(args[1])
@@ -119,11 +119,15 @@ con <- dbConnect(RPostgres::Postgres(),
                  host   = config$database$host,
                  user   = Sys.getenv("USER"))
 
-dbExecute(con, "SET max_parallel_workers_per_gather = 8")
-dbExecute(con, "SET work_mem = '1GB'")
-dbExecute(con, "SET effective_io_concurrency = 200")
+# v1_1: hide PostGIS NOTICEs (ST_IsValid reports each invalid footprint, e.g.
+# "Ring Self-intersection"; those footprints are repaired below) and stop the
+# return values of these calls printing to the console.
+invisible(dbExecute(con, "SET client_min_messages = warning"))
+invisible(dbExecute(con, "SET max_parallel_workers_per_gather = 8"))
+invisible(dbExecute(con, "SET work_mem = '1GB'"))
+invisible(dbExecute(con, "SET effective_io_concurrency = 200"))
 
-dbExecute(con, "
+invisible(dbExecute(con, "
   CREATE TABLE IF NOT EXISTS flood_frac_summary (
     statefp        text,
     scenario       text,
@@ -138,9 +142,9 @@ dbExecute(con, "
     elapsed_sec    numeric,
     run_time       timestamptz DEFAULT now(),
     PRIMARY KEY (statefp, scenario)
-  )")
+  )"))
 
-logmsg("compute_structure_flood_fraction_v1.R")
+logmsg("compute_structure_flood_fraction_v1_1.R")
 logmsg("Config:      ", config_file)
 logmsg("States:      ", paste(states, collapse = " "))
 logmsg("Scenarios:   ", paste(scenarios, collapse = " "))
