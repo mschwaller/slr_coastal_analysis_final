@@ -26,7 +26,7 @@ expected_columns <- list(
     "fips", "censuscode",
     "prod_date", "source", "usng", "longitude", "latitude",
     "image_name", "image_date", "val_method", "remarks", "uuid",
-    "tract_geoid", "geom"),
+    "tract_geoid", "flood_area_m2", "flood_frac", "geom"),
   flooded_tracts = c(
     "geoid", "namelsad", "statefp", "countyfp", "aland", "awater",
     "tract_area_ha", "slr_area_ha", "geom")
